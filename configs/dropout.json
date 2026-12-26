@@ -1,0 +1,11 @@
+{
+  "name": "dropout",
+  "trajectory": "closed",
+  "slip": [
+    {"start_s": 10, "end_s": 18, "left_fraction": 0.35, "right_fraction": 0.1}
+  ],
+  "dropouts": [
+    {"sensor": "heading", "start_s": 12, "end_s": 28},
+    {"sensor": "position", "start_s": 12, "end_s": 28}
+  ]
+}
