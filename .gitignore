@@ -4,3 +4,12 @@ __pycache__/
 *.egg-info/
 outputs/
 .mplconfig/
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/build_standard/
+ros2_ws/install_standard/
+ros2_ws/log/
+ros2_ws/src/fault_localization_ros/localization/
+ros2_ws/src/fault_localization_ros/fault_localization/
+.ros/
+docs/FAULT_RESUME.md

@@ -1,0 +1,3 @@
+{"name":"delayed_position","split":"held_out","seeds":[100,101,102],"faults":[
+  {"type":"delay","sensor":"position","start_s":5,"end_s":13,"delay_s":0.75}
+]}

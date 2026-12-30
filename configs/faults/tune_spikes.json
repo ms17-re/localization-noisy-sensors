@@ -1,0 +1,4 @@
+{"name":"tune_spikes","split":"tuning","seeds":[0,1,2],"simulation":{"duration_s":12},"faults":[
+  {"type":"bias","sensor":"heading","start_s":3,"end_s":6,"offset":[0.7]},
+  {"type":"outlier","sensor":"position","start_s":7,"end_s":8,"offset":[3,-3]}
+]}

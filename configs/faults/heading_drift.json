@@ -1,0 +1,3 @@
+{"name":"heading_drift","split":"held_out","seeds":[100,101,102],"faults":[
+  {"type":"drift","sensor":"heading","start_s":5,"end_s":14,"offset":[0.07]}
+]}

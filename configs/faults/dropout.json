@@ -1,0 +1,4 @@
+{"name":"sensor_dropout","split":"held_out","seeds":[100,101,102],"faults":[
+  {"type":"dropout","sensor":"heading","start_s":5,"end_s":12},
+  {"type":"dropout","sensor":"position","start_s":5,"end_s":12}
+]}

@@ -1,0 +1,18 @@
+{
+  "heading_nis_limit": 6.634897,
+  "position_nis_limit": 9.210340,
+  "reject_streak": 3,
+  "recovery_samples": 3,
+  "bias_window": 20,
+  "bias_z_limit": 2.5,
+  "reacquire_after_s": 8.0,
+  "reacquire_stability": 1.5,
+  "reacquire_R_scale": 25.0,
+  "position_process_std": 0.06,
+  "heading_process_std": 0.045,
+  "history_s": 2.0,
+  "max_history_events": 2000,
+  "heading_timeout_s": 0.5,
+  "position_timeout_s": 2.5,
+  "future_tolerance_s": 0.02
+}

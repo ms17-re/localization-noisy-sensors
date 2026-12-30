@@ -1,0 +1,3 @@
+{"name":"sustained_outliers","split":"held_out","seeds":[100,101,102],"faults":[
+  {"type":"outlier","sensor":"position","start_s":5,"end_s":9,"offset":[3,-4]}
+]}

@@ -4,19 +4,20 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "robot-localization-noisy-sensors"
-version = "0.1.0"
+version = "0.2.0"
 description = "A small, inspectable differential-drive localization laboratory"
 requires-python = ">=3.10"
-dependencies = ["numpy>=1.24", "matplotlib>=3.7", "Pillow>=9.5"]
+dependencies = ["numpy>=1.24", "matplotlib>=3.6", "Pillow>=9.5"]
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]
 
 [project.scripts]
 robot-localization = "localization.cli:main"
+fault-localization = "fault_localization.experiment:main"
 
 [tool.setuptools.packages.find]
-include = ["localization*"]
+include = ["localization*", "fault_localization*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

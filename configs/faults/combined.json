@@ -1,0 +1,5 @@
+{"name":"combined","split":"held_out","seeds":[100,101,102],"faults":[
+  {"type":"slip","sensor":"wheel","start_s":5,"end_s":9,"left_fraction":0.25,"right_fraction":0.05},
+  {"type":"bias","sensor":"heading","start_s":8,"end_s":12,"offset":[0.8]},
+  {"type":"dropout","sensor":"position","start_s":7,"end_s":11}
+]}

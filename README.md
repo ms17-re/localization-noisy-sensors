@@ -1,196 +1,173 @@
-# Robot Localization with Noisy Sensors
+# Fault-Tolerant Robot Localization
 
-A Python simulation of a differential-drive robot that compares wheel odometry
-with an extended Kalman filter (EKF). The filter combines noisy wheel, heading,
-and absolute-position measurements to estimate the robot's position and heading.
+A differential-drive localization experiment that studies what happens when
+sensors become unreliable. It compares the original NumPy EKF, an EKF with
+innovation monitoring and delayed-measurement replay, and ROS 2
+`robot_localization` on the same recorded sensor information.
 
-![Robot localization replay: ground truth, wheel odometry, and EKF](docs/figures/closed.gif)
+The focus is both **pose accuracy** and **trustworthy uncertainty**: rejecting
+bad data can help, but rejecting a healthy sensor after a bad prediction can
+also make localization worse.
 
-The dark path is ground truth, orange is wheel odometry, and teal is the EKF
-estimate. The short line indicates estimated heading; the ellipse shows predicted
-95% position uncertainty. This recording plays at four times simulated real time.
+![Three-estimator comparison during a heading fault](docs/figures/fault_heading_bias.gif)
 
-## How localization works
+The animation shows ground truth and causal estimates during an injected fault.
+Shading marks the fault interval for offline interpretation; online estimators
+never receive those labels.
 
-The robot's pose is `[x, y, theta]`: position in metres and heading in radians.
-Heading zero points along the positive x-axis; positive rotation is
-counterclockwise. Angles are wrapped to `[-pi, pi)`.
+## Estimation and fault handling
 
-Wheel odometry estimates pose by accumulating measured wheel travel. Small errors
-in wheel calibration or heading can grow into substantial position drift. An EKF
-uses additional observations to correct that drift while tracking uncertainty.
+Pose is `[x, y, theta]`, in metres and radians. The robot predicts movement from
+left/right encoder increments and corrects that prediction using independent
+heading and absolute-position observations.
 
-The simulator generates ground truth and sensor readings separately. Both
-estimators process the same wheel recording and start from the same initial
-estimate. Ground truth is loaded for evaluation and visualization, never for EKF
-prediction or correction.
+The guarded estimator adds:
 
-### Differential-drive motion
+- Normalized innovation squared (NIS) gates: does an observation disagree more
+  than its predicted uncertainty allows?
+- A rolling signed-innovation monitor for persistent disagreement, kept distinct
+  from isolated-outlier rejection.
+- Sensor quarantine, continued probes, and explicit recovery/degraded re-entry.
+- A bounded two-second history for inserting delayed observations and replaying
+  subsequent filter operations.
+- Diagnostics for acceptance/rejection, age, sensor status, covariance, replay,
+  processing latency, and clock epochs.
 
-For left and right wheel increments `l` and `r`, with wheel spacing `b`:
+The original EKF equations remain unchanged in `localization/`. Ground truth and
+fault schedules are used only by simulation and evaluation. Encoder-derived pose
+and velocity are not fused as independent evidence.
 
-```text
-centre travel:   s = (l + r) / 2
-heading change:  delta = (r - l) / b
-```
+**An estimate is an answer; covariance is predicted uncertainty; accuracy is
+measured against truth.** Small covariance does not prove that an estimate is
+correct. The failure experiments make that distinction visible.
 
-Equal increments produce straight motion. A larger right increment turns the
-robot left; equal and opposite increments rotate it in place. `motion.py`
-integrates each step along an exact constant-curvature arc and returns analytic
-Jacobians describing sensitivity to pose and wheel-distance errors.
+See [architecture, equations, sensor observability, ROS messages, and metric definitions](docs/FAULT_TOLERANCE.md).
 
-### EKF prediction and correction
+## Code map
 
-Each wheel packet predicts the next pose and propagates its covariance:
-
-```text
-mean_pred = motion(mean, wheel_distances)
-P_pred = F P F^T + Q
-```
-
-A heading or position observation then corrects the prediction:
-
-```text
-innovation = measurement - predicted_measurement
-S = H P_pred H^T + R
-K = P_pred H^T S^-1
-mean_new = mean_pred + K innovation
-```
-
-| Symbol | Meaning |
+| Location | Responsibility |
 |---|---|
-| `P` | Covariance of the pose estimate |
-| `F` | Motion Jacobian with respect to pose |
-| `Q` | Motion uncertainty, derived from wheel uncertainty through the wheel Jacobian `G` |
-| `H` | Matrix selecting the state components directly observed by a sensor |
-| `R` | Assumed measurement-noise covariance |
-| `K` | Kalman gain, which balances the observation against the prediction |
+| `localization/` | Original motion model, simulator, EKF, replay, plots, and CLI |
+| `fault_localization/events.py` | Acquisition/delivery timestamps and sensor-only packet recordings |
+| `fault_localization/injector.py` | Bias, drift, slip, outliers, dropout, delay, and reordering |
+| `fault_localization/filter.py` | NIS gates, persistent-disagreement monitoring, and recovery |
+| `fault_localization/replay.py` | Bounded history, delayed replay, status, and clock resets |
+| `fault_localization/evaluation.py` | Accuracy, detection, recovery, rejection, NIS/NEES, and timing metrics |
+| `fault_localization/experiment.py` | Standalone runs and seeded experiment suites |
+| `fault_localization/ros_io.py`, `ros_node.py` | ROS messages, frames, covariance conversion, and nodes |
+| `fault_localization/bag.py`, `ros_benchmark.py` | Input-only rosbag2 and A/B/C ROS replay |
+| `fault_localization/visualization.py` | Comparison dashboard and GIF |
+| `configs/faults/` | Separate tuning/held-out scenarios and frozen online policy |
+| `ros2_ws/src/fault_localization_ros/` | Reusable ROS package, launch file, and established-baseline configuration |
+| `tests/` | Original tests plus gating, replay, recovery, clock, covariance, and ROS conversion checks |
 
-Heading innovations are wrapped so that crossing the angle boundary does not
-create a false full-turn error. The implementation solves a linear system for
-`K` and uses the Joseph covariance update to improve numerical stability.
+## Run without ROS
 
-### Accuracy and uncertainty
-
-The estimated pose is the filter's answer. Covariance describes its predicted
-uncertainty under its assumptions. Accuracy is measured separately by comparing
-the estimate with ground truth.
-
-These can disagree: a filter can have small covariance while being far from the
-true pose. Persistent sensor bias does not average away like independent
-zero-mean noise. During sensor dropout, wheel drift continues without absolute
-corrections. The supplied experiments expose both effects.
-
-## Code structure
-
-| File or directory | Role |
-|---|---|
-| `localization/motion.py` | Differential-drive geometry, angle wrapping, and Jacobians |
-| `localization/simulator.py` | Trajectories, ground truth, noise, encoder bias, slip, and dropout |
-| `localization/recording.py` | Timestamped sensor packets and JSONL recording validation |
-| `localization/ekf.py` | Pose prediction, measurement correction, and covariance updates |
-| `localization/replay.py` | Runs odometry and the EKF against one sensor recording |
-| `localization/metrics.py` | Position RMSE and wrapped heading RMSE |
-| `localization/plotting.py` | Trajectories, error plots, uncertainty ellipses, and GIFs |
-| `localization/config.py` | Experiment defaults and JSON configuration validation |
-| `localization/cli.py` | Simulation, replay, evaluation, animation, and benchmark commands |
-| `configs/` | Straight, turning, closed-path, slip, dropout, and biased-sensor experiments |
-| `tests/` | Geometry, Jacobian, angle, sensor, filter, and workflow checks |
-| `docs/` | Recorded benchmark results, tables, and example figures |
-
-Sensor packets contain only a timestamp, sensor type, and measured values. Wheel
-packets hold incremental left/right distances. The encoder clock is the master
-clock: heading and position rates must divide it, or be zero to disable that
-sensor. At a shared timestamp, replay processes wheels, heading, then position.
-
-## Setup
-
-Use 64-bit Python 3.11 for the recorded dependency environment. Run these
-PowerShell commands from the project directory. If `.venv` already works, skip
-its creation. Use a fresh environment directory when changing Python versions.
+Use Python 3.11 and run from the repository root. Skip environment creation if
+an existing `.venv` works; use a fresh environment when changing Python versions.
 
 ```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
-```
-
-On macOS/Linux, create the environment with `python3.11 -m venv .venv` and replace
-`.\.venv\Scripts\python.exe` in the commands below with `.venv/bin/python`.
-
-To install the dependency versions used for the saved benchmark:
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt
-.\.venv\Scripts\python.exe -m pip install --no-deps -e .
-```
-
-NumPy handles array algebra, Matplotlib draws the figures, Pillow writes GIFs,
-and pytest runs the tests. Experiments run locally on a CPU.
-
-## Run a simulation
-
-Generate a recording, compare the estimators, and create an animation:
-
-```powershell
-.\.venv\Scripts\python.exe -m localization simulate --config configs/closed.json --seed 0 --out outputs/demo
-.\.venv\Scripts\python.exe -m localization evaluate --run outputs/demo
-.\.venv\Scripts\python.exe -m localization animate --run outputs/demo --stride 10 --fps 20
-```
-
-Use a new or empty destination for `simulate`; it refuses to overwrite existing
-recordings. Evaluation and animation can be repeated in an existing run folder.
-
-The run folder contains:
-
-| Output | Contents |
-|---|---|
-| `config.json`, `run.json` | Resolved settings, random seed, and environment metadata |
-| `sensors.jsonl` | Recorded estimator inputs |
-| `truth.npz` | Actual poses and timestamps |
-| `estimates.npz` | Odometry, EKF estimates, and covariance histories |
-| `metrics.json` | Position and heading RMSE for both estimators |
-| `trajectory.png` | Trajectories, errors, and predicted uncertainty |
-| `animation.gif` | Animated replay |
-
-To replay only the sensor recording, without loading ground truth:
-
-```powershell
-.\.venv\Scripts\python.exe -m localization replay --run outputs/demo
-```
-
-## Compare experiments
-
-JSON files in `configs/` override the defaults in `localization/config.py`.
-Sensor settings describe the simulated noise and bias; filter settings describe
-what the EKF assumes. Keeping them separate allows deliberate model mismatch.
-
-Run all six scenarios over seeds 0 through 9:
-
-```powershell
-.\.venv\Scripts\python.exe -m localization suite --configs configs/straight.json configs/turns.json configs/closed.json configs/slip.json configs/dropout.json configs/biased_absolute.json --seeds 10 --out outputs/benchmark_run
-```
-
-The suite writes per-seed metrics and summaries with means, sample standard
-deviations, and min/max values. It generates a plot for seed 0 of each scenario.
-Position RMSE measures Euclidean position error; heading RMSE uses wrapped angle
-error. Both are evaluated at matching timestamps.
-
-See [benchmark results and failure analysis](docs/RESULTS.md) for the saved
-experiments, including a case where biased absolute sensors make the EKF worse
-than wheel odometry.
-
-## Tests and assumptions
-
-```powershell
 .\.venv\Scripts\python.exe -m pytest -q
+
+.\.venv\Scripts\python.exe -m fault_localization.experiment run --experiment configs/faults/heading_bias.json --seed 100 --policy configs/faults/policy.json --out outputs/fault_demo
+.\.venv\Scripts\python.exe -m fault_localization.experiment animate --run outputs/fault_demo
 ```
 
-Tests check motion geometry, analytic Jacobians against finite differences,
-angle boundaries, sensor recordings, covariance behavior, truth-independent
-replay, and plot/animation generation.
+On Linux, replace the executable with `python3` or the Python inside your virtual
+environment. ROS-specific tests skip automatically when ROS is unavailable.
 
-The model assumes planar motion, known wheel spacing, synchronized observations,
-and a sufficiently good initial estimate. Slip reduces longitudinal ground travel;
-lateral skid and vehicle dynamics are not modeled. The three-state EKF does not
-estimate sensor biases or compensate for delayed measurements. Its covariance
-can therefore understate actual error when these assumptions fail.
+Outputs include a sensor-only `inputs.jsonl`, separate `truth.npz`, online-only
+settings, estimator histories, per-observation audits, metrics, and `dashboard.png`.
+The animation command adds `comparison.gif`. Use a new output directory for each
+simulation; derived plots can be regenerated.
+
+## Run with ROS 2 Jazzy
+
+The ROS path uses Ubuntu 24.04/Jazzy and its system Python 3.12. The Windows virtual
+environment is for standalone runs, not ROS imports. Required ROS packages include
+`rclpy`, `robot_localization`, `rosbag2_py`, the sqlite3 bag plugin, standard message
+packages, and `launch_ros`. NumPy, Matplotlib, PyYAML, pytest, setuptools, and colcon
+must be available in the same Linux environment.
+
+From a Jazzy-enabled Linux or WSL terminal, in this repository:
+
+```bash
+bash scripts/build_ros.sh
+source /opt/ros/jazzy/setup.bash
+source ros2_ws/install_standard/setup.bash
+export ROS_LOG_DIR="$PWD/.ros/log"
+export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-73}"
+
+python3 -m pytest -q
+python3 -m fault_localization.experiment run --experiment configs/faults/heading_bias.json --seed 100 --policy configs/faults/policy.json --out outputs/ros_fault_demo
+python3 -m fault_localization.ros_benchmark --run outputs/ros_fault_demo --rate 2
+python3 -m fault_localization.experiment animate --run outputs/ros_fault_demo
+```
+
+The build script stages shared Python modules inside the ROS package, then runs a
+normal colcon install into project-local directories. Rebuild after changing
+Python source used by the installed nodes. The original source is maintained once.
+
+The ROS runner creates an input-only bag, launches A/B/C, replays that bag with
+its recorded delivery clock, and collects causal outputs. It isolates the
+experiment using ROS domain 73 unless `ROS_DOMAIN_ID` is already set. It does not
+launch a GUI or change another project's ROS configuration.
+
+For manual playback instead of the automated runner, use two terminals:
+
+```bash
+# Terminal 1: source both setup files, then start the estimators.
+python3 -m fault_localization.bag --run outputs/ros_fault_demo
+ros2 launch fault_localization_ros comparison.launch.py online_config:="$PWD/outputs/ros_fault_demo/online.json"
+```
+
+```bash
+# Terminal 2: source /opt/ros/jazzy/setup.bash and use the same ROS_DOMAIN_ID.
+export ROS_DOMAIN_ID=73
+ros2 bag play outputs/ros_fault_demo/input_bag --rate 1
+```
+
+The bag already contains `/clock`; do not add a second clock publisher. If the
+automated runner already wrote `input_bag`, skip the bag-writing command.
+Manual launch uses the packaged C defaults; the automated runner also saves its
+resolved prior/process-noise configuration for repeatable comparison.
+
+## Reproduce the experiment suite
+
+Tuning and held-out evaluation use different scenarios and disjoint seeds.
+The policy is frozen before held-out evaluation; poor outcomes are retained.
+
+```bash
+python3 -m fault_localization.experiment benchmark --manifest configs/faults/tuning.json --policy configs/faults/policy.json --out outputs/my_tuning
+python3 -m fault_localization.experiment benchmark --manifest configs/faults/held_out.json --policy configs/faults/policy.json --out outputs/my_held_out
+python3 -m fault_localization.ros_benchmark --root outputs/my_held_out --rate 2
+```
+
+Each held-out recording can be replayed repeatedly. The suite includes healthy
+operation, heading bias and drift, encoder slip, isolated/sustained position
+outliers, dropout, delay, reordering, and one combined-fault scenario. The summary
+keeps standalone A/B and ROS A/B/C results separate.
+
+See [measured results, recovery behavior, latency, and failure cases](docs/FAULT_RESULTS.md).
+See [validation evidence and artifact checks](docs/FAULT_VALIDATION.md) for test
+results, host details, and raw-recording reproducibility commands.
+The unmodified `robot_localization` public API does not expose per-measurement
+NIS or rejection decisions; those C metrics are marked unavailable, not zero.
+
+## Assumptions and limitations
+
+The estimator assumes planar motion, known wheel spacing, collocated sensors,
+and absolute observations in a common world frame. Acquisition times follow the
+encoder tick grid. It does not estimate sensor bias, model lateral skid, perform
+global relocalization, or identify every fault's physical cause.
+
+A/B use three-state kinematics; C uses a 15-state filter with planar constraints.
+Timing and process models differ, so this is a documented comparison rather than
+a claim of universal superiority. Conservative uncertainty can reduce healthy-run
+accuracy, and gating can reject useful observations after model failure. Recovery
+is measured with explicit thresholds and observation horizons.
+
+The [original EKF guide](docs/LEGACY_README.md) and [original benchmark](docs/RESULTS.md)
+remain available.

@@ -1,0 +1,93 @@
+{
+  "ros_original": {
+    "position_rmse_m": 0.5553218119281631,
+    "heading_rmse_rad": 0.16945473814740164,
+    "heading_rmse_deg": 9.709041314340624,
+    "mean_nees": 170.11455124804397,
+    "nees_fraction_below_95pct_upper": 0.16229712858926343,
+    "mean_nis_per_dof": 1.778340922526809,
+    "pre_gate_nis_fraction_below_99pct_upper": 0.94375,
+    "false_alarm_rate": 0.0,
+    "healthy_measurements": 390,
+    "rejection_rate": 0.0,
+    "processing_ms_median": 0.4986515,
+    "processing_ms_p95": 0.7818337000000001,
+    "replay_events": 0,
+    "faults": [
+      {
+        "type": "drift",
+        "sensor": "heading",
+        "start_s": 5,
+        "end_s": 14,
+        "detection_delay_s": null,
+        "sensor_return_s": 0.1999999999999993,
+        "pose_recovery_s": 13.0,
+        "attribution": "sensor_stream"
+      }
+    ],
+    "sensor_batch_to_output_ms_median": 4.816312,
+    "sensor_batch_to_output_ms_p95": 7.507897749999999,
+    "ros_output_messages": 1280
+  },
+  "ros_guarded": {
+    "position_rmse_m": 0.9006341451575819,
+    "heading_rmse_rad": 0.3196812667017752,
+    "heading_rmse_deg": 18.316387371407778,
+    "mean_nees": 48.87421273717623,
+    "nees_fraction_below_95pct_upper": 0.6092384519350812,
+    "mean_nis_per_dof": 5.243741998866785,
+    "pre_gate_nis_fraction_below_99pct_upper": 0.8020833333333334,
+    "false_alarm_rate": 0.24615384615384617,
+    "healthy_measurements": 390,
+    "rejection_rate": 0.20833333333333334,
+    "processing_ms_median": 0.706549,
+    "processing_ms_p95": 1.0930857,
+    "replay_events": 0,
+    "faults": [
+      {
+        "type": "drift",
+        "sensor": "heading",
+        "start_s": 5,
+        "end_s": 14,
+        "detection_delay_s": 4.199999999999999,
+        "sensor_return_s": 8.100000000000001,
+        "pose_recovery_s": 7.899999999999999,
+        "attribution": "sensor_stream"
+      }
+    ],
+    "sensor_batch_to_output_ms_median": 5.375154,
+    "sensor_batch_to_output_ms_p95": 8.167073649999999,
+    "ros_output_messages": 1280
+  },
+  "robot_localization": {
+    "position_rmse_m": 1.9470084555954552,
+    "heading_rmse_rad": 0.3048677340013316,
+    "heading_rmse_deg": 17.467634467993328,
+    "mean_nees": 83.17707167085283,
+    "nees_fraction_below_95pct_upper": 0.16729088639200998,
+    "mean_nis_per_dof": null,
+    "pre_gate_nis_fraction_below_99pct_upper": null,
+    "false_alarm_rate": null,
+    "healthy_measurements": null,
+    "rejection_rate": null,
+    "processing_ms_median": null,
+    "processing_ms_p95": null,
+    "replay_events": null,
+    "faults": [
+      {
+        "type": "drift",
+        "sensor": "heading",
+        "start_s": 5,
+        "end_s": 14,
+        "detection_delay_s": null,
+        "sensor_return_s": null,
+        "pose_recovery_s": null,
+        "attribution": "sensor_stream"
+      }
+    ],
+    "sensor_batch_to_output_ms_median": 28.695366,
+    "sensor_batch_to_output_ms_p95": 30.2088134,
+    "ros_output_messages": 799,
+    "diagnostic_limitation": "Public API exposes neither per-measurement NIS nor accept/reject decisions; these metrics are unavailable."
+  }
+}

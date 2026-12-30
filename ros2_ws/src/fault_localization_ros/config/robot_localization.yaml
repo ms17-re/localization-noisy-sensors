@@ -1,0 +1,39 @@
+robot_localization_baseline:
+  ros__parameters:
+    use_sim_time: true
+    frequency: 20.0
+    sensor_timeout: 0.15
+    two_d_mode: true
+    publish_tf: false
+    print_diagnostics: true
+    reset_on_time_jump: true
+    map_frame: map
+    odom_frame: odom
+    base_link_frame: base_link
+    world_frame: map
+    smooth_lagged_data: true
+    history_length: 2.0
+    predict_to_current_time: false
+    permit_corrected_publication: false
+    odom0: /sensors/wheel
+    # vx, vy=0 (nonholonomic constraint), wz only. Never fuse encoder pose too.
+    odom0_config: [false, false, false, false, false, false,
+                   true, true, false, false, false, true, false, false, false]
+    odom0_queue_size: 1000
+    odom0_differential: false
+    imu0: /sensors/heading
+    imu0_config: [false, false, false, false, false, true,
+                  false, false, false, false, false, false, false, false, false]
+    imu0_queue_size: 1000
+    imu0_differential: false
+    imu0_relative: false
+    # robot_localization takes sqrt(NIS), not the squared NIS thresholds.
+    imu0_pose_rejection_threshold: 2.575829
+    pose0: /sensors/position
+    pose0_config: [true, true, false, false, false, false,
+                   false, false, false, false, false, false, false, false, false]
+    pose0_queue_size: 1000
+    pose0_differential: false
+    pose0_relative: false
+    pose0_rejection_threshold: 3.034854
+    initial_state: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]

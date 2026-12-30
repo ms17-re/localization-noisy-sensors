@@ -1,0 +1,20 @@
+{
+  "python": "3.12.3 (main, Dec 15 2026, 18:28:39) [GCC 13.3.0]",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "cpu": "Intel(R) Core(TM) Ultra 7 165H",
+  "ros_distro": "jazzy",
+  "packages": {
+    "numpy": "1.26.4",
+    "matplotlib": "3.6.3",
+    "PIL": "10.2.0",
+    "pytest": "7.4.4",
+    "rclpy": "importable",
+    "rosbag2_py": "importable",
+    "yaml": "6.0.1",
+    "robot_localization": "3.8.4",
+    "rosbag2_transport": "0.26.11",
+    "nav_msgs": "5.3.8",
+    "sensor_msgs": "5.3.8"
+  },
+  "logical_cpus": 22
+}
